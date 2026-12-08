@@ -144,6 +144,34 @@
       background-color: #a5d6a7;
       cursor: not-allowed;
     }
+    .btn-blue {
+      width: 100%;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #fff;
+      background-color: #1a73e8;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+    .btn-blue:disabled {
+      background-color: #93c5fd;
+      cursor: not-allowed;
+    }
+    .btn-paid {
+      width: 100%;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #fff;
+      background-color: #0f766e;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 14px;
+    }
     .status-box {
       text-align: center;
       padding: 20px 0;
@@ -161,22 +189,41 @@
       font-size: 14px;
       font-weight: bold;
     }
-    .qr-result-card {
-      border: 1.5px solid #e2e8f0;
+    .select-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      border: 1.5px solid #dce3ec;
       border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fafbfd;
+      text-align: left;
+      cursor: pointer;
+    }
+    .select-item input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: #1a73e8;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .qr-panel {
+      border: 1.5px solid #dbeafe;
+      border-radius: 12px;
       padding: 16px 14px;
       margin-top: 16px;
       background: #fafbfd;
-      text-align: center;
     }
     .qr-box {
       display: flex;
       justify-content: center;
-      margin: 12px auto;
-      padding: 14px;
+      margin: 14px auto;
+      padding: 16px;
       background: #fff;
-      border: 2px solid #eee;
-      border-radius: 10px;
+      border: 2px solid #1a73e8;
+      border-radius: 12px;
       width: fit-content;
     }
     .info-card {
@@ -188,6 +235,20 @@
       font-size: 14px;
       line-height: 1.7;
       margin-top: 10px;
+    }
+    .completed-list {
+      margin-top: 16px;
+      text-align: left;
+    }
+    .completed-row {
+      background: #dcfce7;
+      border: 1.5px solid #86efac;
+      color: #166534;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      font-size: 16px;
+      font-weight: bold;
     }
     .notice {
       font-size: 12px;
@@ -223,31 +284,50 @@
         <div id="participantsContainer"></div>
 
         <button type="button" id="addPersonBtn" class="btn-add">＋ 参加者を追加する（最大10人）</button>
-        <button type="submit" id="submitBtn" class="btn">登録してQRコードを発行</button>
+        <button type="submit" id="submitBtn" class="btn">登録して手続きへ進む</button>
       </form>
     </div>
 
-    <!-- 登録完了 & QR表示 -->
+    <!-- 登録完了・支払い対象選択・一括QR表示 -->
     <div id="completeView" class="status-box hidden">
       <h1 id="completeTitle">申し込みが完了しました</h1>
-      <p class="subtitle">当日受付で各自のQRコードを提示してください。</p>
+      <p class="subtitle">今回お支払いされる方を選択し、QRコードを表示してください。</p>
 
-      <div id="qrListContainer"></div>
+      <div id="selectListContainer"></div>
+
+      <div class="count-bar">
+        <span>選択人数：<span id="selectedCount">0</span>人</span>
+        <span>今回お支払い額：<span id="selectedFee">0</span>円</span>
+      </div>
+
+      <button type="button" id="generateBatchQrBtn" class="btn-blue" disabled>選択した人のQRコードを表示</button>
+
+      <!-- 一括QRコード表示エリア -->
+      <div id="batchQrSection" class="qr-panel hidden">
+        <div style="font-weight:bold; color:#1a73e8; font-size:15px;">受付用 一括QRコード</div>
+        <div id="qrcode" class="qr-box"></div>
+        <div class="info-card" id="batchTargetInfo"></div>
+        <button type="button" id="markPaidBtn" class="btn-paid">支払いが完了しました</button>
+      </div>
+
+      <!-- 支払い完了後の表示エリア（QRコード削除後） -->
+      <div id="completedSection" class="completed-list hidden"></div>
 
       <p class="notice">
         ※当日受付で参加費（1人 500円）をお支払いください。<br>
-        ※このQRコードはリッチメニューの「マイQRコード」からいつでも再表示できます。
+        ※QRコードはリッチメニューの「マイQRコード」からいつでも再表示できます。
       </p>
     </div>
   </div>
 
   <script>
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxNJE64SiQRyrerjzW9qDqJk8z7nOYNw84U4rzyzlwWXULNGw8cCcpmh3r0mIrhCM50_w/exec'; // GASのWebアプリURL（/exec）に書き換え
-    const GUIDE_PAGE_URL = 'guide.html'; // 案内ページのURL
+    const GUIDE_PAGE_URL = 'guide.html';
     const MAX_PARTICIPANTS = 10;
     const FEE_PER_PERSON = 500;
 
     let currentLineUid = '';
+    let registeredParticipants = [];
 
     window.onload = function() {
       const statusEl = document.querySelector('#loadingView p');
@@ -286,7 +366,7 @@
 
         <div class="form-group">
           <label>氏名<span class="required">必須</span></label>
-          <input type="text" class="f-name" placeholder="例：青柳　太郎" required>
+          <input type="text" class="f-name" placeholder="例：青柳 太郎" required>
         </div>
 
         <div class="form-group">
@@ -296,7 +376,7 @@
 
         <div class="form-group">
           <label>所属（チーム・クラブ名）<span class="required">必須</span></label>
-          <input type="text" class="f-club" placeholder="例：〇〇卓球クラブ、個人など）" required>
+          <input type="text" class="f-club" placeholder="例：〇〇卓球クラブ、個人など" required>
         </div>
 
         <div class="form-group">
@@ -389,7 +469,7 @@
       } catch (err) {
         alert('エラーが発生しました：' + (err && err.message ? err.message : String(err)));
         btn.disabled = false;
-        btn.textContent = '登録してQRコードを発行';
+        btn.textContent = '登録して手続きへ進む';
       }
     });
 
@@ -397,37 +477,109 @@
       document.getElementById('formView').classList.add('hidden');
       document.getElementById('completeView').classList.remove('hidden');
 
-      const list = res.participants || [];
-      document.getElementById('completeTitle').textContent = `${list.length}名分の申し込みが完了しました`;
+      registeredParticipants = res.participants || [];
+      document.getElementById('completeTitle').textContent = `${registeredParticipants.length}名分の申し込みが完了しました`;
 
-      const qrListContainer = document.getElementById('qrListContainer');
-      qrListContainer.innerHTML = '';
+      const selectContainer = document.getElementById('selectListContainer');
+      selectContainer.innerHTML = '';
 
-      list.forEach((p, idx) => {
-        const card = document.createElement('div');
-        card.className = 'qr-result-card';
-
-        const qrId = 'qrcode_' + idx;
-        card.innerHTML =
-          `<div style="font-weight:bold; color:#1a73e8; margin-bottom:4px;">【${idx + 1}人目】${p.name} 様</div>` +
-          `<div id="${qrId}" class="qr-box"></div>` +
-          `<div class="info-card">` +
-          `<strong>エントリーID：</strong>${p.entryId}<br>` +
-          `<strong>氏名：</strong>${p.name}<br>` +
-          `<strong>所属：</strong>${p.club}<br>` +
-          `<strong>リーグ：</strong>${p.rank}<br>` +
-          `<strong>参加費：</strong>500円（当日現金払い）` +
-          `</div>`;
-
-        qrListContainer.appendChild(card);
-
-        new QRCode(document.getElementById(qrId), {
-          text: p.entryId,
-          width: 200,
-          height: 200,
-          correctLevel: QRCode.CorrectLevel.M
+      registeredParticipants.forEach((p, idx) => {
+        const label = document.createElement('label');
+        label.className = 'select-item';
+        label.innerHTML = `
+          <input type="checkbox" class="pay-check" data-index="${idx}" checked>
+          <div>
+            <div style="font-weight:bold; font-size:15px;">${escapeHtml(p.name)}（${escapeHtml(p.rank)}）</div>
+            <div style="font-size:12px; color:#555;">ID: ${escapeHtml(p.entryId)} / 所属: ${escapeHtml(p.club)} / 500円</div>
+          </div>
+        `;
+        label.querySelector('.pay-check').addEventListener('change', function() {
+          resetQrAndCompletedView();
+          updateSelectedSummary();
         });
+        selectContainer.appendChild(label);
       });
+
+      updateSelectedSummary();
+    }
+
+    function getCheckedParticipants() {
+      const checks = Array.from(document.querySelectorAll('.pay-check'));
+      return checks
+        .filter(cb => cb.checked)
+        .map(cb => registeredParticipants[Number(cb.dataset.index)])
+        .filter(Boolean);
+    }
+
+    function updateSelectedSummary() {
+      const targets = getCheckedParticipants();
+      const count = targets.length;
+      document.getElementById('selectedCount').textContent = count;
+      document.getElementById('selectedFee').textContent = (count * FEE_PER_PERSON).toLocaleString();
+      document.getElementById('generateBatchQrBtn').disabled = count === 0;
+    }
+
+    function resetQrAndCompletedView() {
+      document.getElementById('qrcode').innerHTML = '';
+      document.getElementById('batchQrSection').classList.add('hidden');
+      document.getElementById('completedSection').classList.add('hidden');
+      document.getElementById('completedSection').innerHTML = '';
+    }
+
+    document.getElementById('generateBatchQrBtn').addEventListener('click', function() {
+      const targets = getCheckedParticipants();
+      if (targets.length === 0) return;
+
+      document.getElementById('completedSection').classList.add('hidden');
+      document.getElementById('completedSection').innerHTML = '';
+
+      const qrContainer = document.getElementById('qrcode');
+      qrContainer.innerHTML = '';
+
+      const ids = targets.map(t => t.entryId);
+      const qrPayload = ids.join(',');
+
+      new QRCode(qrContainer, {
+        text: qrPayload,
+        width: 220,
+        height: 220,
+        correctLevel: QRCode.CorrectLevel.M
+      });
+
+      const namesText = targets.map(t => escapeHtml(t.name)).join('、');
+      const idsText = ids.map(id => escapeHtml(id)).join(', ');
+      const total = (targets.length * FEE_PER_PERSON).toLocaleString();
+
+      document.getElementById('batchTargetInfo').innerHTML =
+        `<strong>対象者（${targets.length}名）：</strong>${namesText}<br>` +
+        `<strong>エントリーID：</strong>${idsText}<br>` +
+        `<strong>お支払い金額：</strong>${total}円（500円 × ${targets.length}名）`;
+
+      document.getElementById('batchQrSection').classList.remove('hidden');
+    });
+
+    document.getElementById('markPaidBtn').addEventListener('click', function() {
+      const targets = getCheckedParticipants();
+      if (targets.length === 0) return;
+
+      // QRコードを削除（中身を空にして非表示化）
+      document.getElementById('qrcode').innerHTML = '';
+      document.getElementById('batchQrSection').classList.add('hidden');
+
+      // 「○○(名前) 受付完了」を表示
+      const completedEl = document.getElementById('completedSection');
+      completedEl.innerHTML = targets.map(t =>
+        `<div class="completed-row">${escapeHtml(t.name)} 受付完了</div>`
+      ).join('');
+      completedEl.classList.remove('hidden');
+    });
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
   </script>
 </body>
