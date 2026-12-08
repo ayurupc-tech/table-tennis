@@ -36,18 +36,14 @@
       margin: 0 0 18px;
     }
     .status-banner {
-      background: #f1f5f9;
-      color: #334155;
+      background: #fee2e2;
+      color: #991b1b;
       font-size: 12px;
       padding: 8px 12px;
       border-radius: 8px;
       margin-bottom: 14px;
       text-align: center;
       word-break: break-all;
-    }
-    .status-banner.error {
-      background: #fee2e2;
-      color: #991b1b;
     }
     .card {
       border: 1.5px solid #e1e6ee;
@@ -89,31 +85,33 @@
     li {
       margin-bottom: 4px;
     }
-    .flow-diagram {
+    .flow-vertical {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       background: #f1f5f9;
       border-radius: 10px;
-      padding: 12px 10px;
+      padding: 14px 12px;
       margin-top: 8px;
-      font-size: 13px;
+      font-size: 14px;
       text-align: center;
     }
     .flow-box {
-      flex: 1;
+      width: 100%;
+      max-width: 320px;
+      box-sizing: border-box;
       background: #fff;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
-      padding: 8px 6px;
+      padding: 10px 12px;
       font-weight: bold;
     }
-    .flow-arrow {
-      font-size: 18px;
+    .flow-symbol {
+      font-size: 16px;
       font-weight: bold;
       color: #1a73e8;
-      flex-shrink: 0;
+      line-height: 1.2;
     }
     .check-area {
       margin-top: 18px;
@@ -160,14 +158,15 @@
       opacity: 0.7;
       pointer-events: none;
     }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>卓球大会 申し込みのご案内</h1>
-    <p class="lead">申し込み前に以下の内容をご確認ください。</p>
+    <p class="lead">申し込み前に以下の内容をご確認し、<br>下のチェックを入れてください。</p>
 
-    <div id="liffStatus" class="status-banner">LINE情報を確認しています...</div>
+    <div id="liffStatus" class="status-banner hidden"></div>
 
     <!-- 1. 申し込み人数と対象 -->
     <div class="card">
@@ -176,7 +175,10 @@
       <ul>
         <li>大会に来られる参加者</li>
         <li>同伴される保護者の方</li>
-        <li><strong>送り迎えのみの用事がある保護者の方</strong>も、こちらでアナウンスいたしますので安心して申し込みください</li>
+        <li>
+          <strong>送り迎えのみの用事がある保護者の方</strong><br>
+          こちらでアナウンスいたしますので安心して申し込みください。
+        </li>
       </ul>
     </div>
 
@@ -186,7 +188,7 @@
       <p style="margin: 0 0 6px; font-size: 14px;">登録した方のLINEに<strong>大会進行のアナウンス</strong>が流れます。</p>
       <p style="margin: 0 0 4px; font-size: 14px;">通知は設定で切ることができます。<strong>通知を切った場合</strong>は、以下の連絡のみ届きます。</p>
       <ul>
-        <li>試合開始</li>
+        <li>大会開始</li>
         <li>大会終了（※終了の何分前に通知するか設定できます）</li>
         <li>運営からの直接的なメッセージ（怪我、リタイアなど）</li>
       </ul>
@@ -195,11 +197,11 @@
     <!-- 3. お子様＋送迎保護者の共有 -->
     <div class="card">
       <div class="card-title"><span class="badge">3</span>お子様と送迎保護者のアナウンス共有</div>
-      <div class="flow-diagram">
+      <div class="flow-vertical">
         <div class="flow-box">お子様のスマホで<br>申し込み</div>
-        <div class="flow-arrow">＋</div>
+        <div class="flow-symbol">＋</div>
         <div class="flow-box">送迎の保護者が<br>公式LINEを追加</div>
-        <div class="flow-arrow">➔</div>
+        <div class="flow-symbol">↓</div>
         <div class="flow-box">アナウンスなどを<br>共有できます</div>
       </div>
     </div>
@@ -269,10 +271,10 @@
         currentLineUid = profile.userId || '';
         liffReady = true;
 
-        statusEl.textContent = 'LINE連携完了：内容を確認してチェックを入れてください。';
+        statusEl.classList.add('hidden');
         updateButtonState();
       } catch (err) {
-        statusEl.classList.add('error');
+        statusEl.classList.remove('hidden');
         statusEl.innerHTML =
           'LINE連携の確認に失敗しました。LINEアプリ内から開き直してください。<br>' +
           (err && err.message ? err.message : String(err));
