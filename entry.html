@@ -4,24 +4,22 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>卓球大会 参加申し込み</title>
-  <!-- LINE LIFF SDK -->
-  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <!-- QRコード生成ライブラリ -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", sans-serif;
       background-color: #f4f6f9;
       margin: 0;
       padding: 16px;
       color: #333;
     }
     .container {
-      max-width: 480px;
+      max-width: 520px;
       margin: 0 auto;
       background: #fff;
       border-radius: 12px;
-      padding: 24px 20px;
+      padding: 24px 18px;
       box-shadow: 0 2px 10px rgba(0,0,0,0.06);
     }
     h1 {
@@ -32,23 +30,70 @@
     }
     .subtitle {
       font-size: 13px;
-      color: #666;
+      color: #555;
       text-align: center;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
+      line-height: 1.6;
+    }
+    .count-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #eef6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      font-weight: bold;
+      color: #1e40af;
+    }
+    .person-card {
+      border: 1.5px solid #dce3ec;
+      border-radius: 10px;
+      padding: 16px 14px;
+      margin-bottom: 16px;
+      background: #fafbfd;
+    }
+    .person-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .person-title {
+      font-size: 15px;
+      font-weight: bold;
+      color: #1a73e8;
+    }
+    .btn-remove {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
     }
     .form-group {
-      margin-bottom: 16px;
+      margin-bottom: 13px;
+    }
+    .form-group:last-child {
+      margin-bottom: 0;
     }
     label {
       display: block;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: bold;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
     .required {
       background: #e53935;
       color: #fff;
-      font-size: 11px;
+      font-size: 10px;
       padding: 2px 6px;
       border-radius: 4px;
       margin-left: 6px;
@@ -56,16 +101,33 @@
     input[type="text"], select, textarea {
       width: 100%;
       box-sizing: border-box;
-      padding: 12px;
+      padding: 11px;
       font-size: 16px;
       border: 1px solid #ccc;
       border-radius: 8px;
-      background: #fafafa;
+      background: #fff;
     }
     input:focus, select:focus, textarea:focus {
       outline: none;
       border-color: #1a73e8;
-      background: #fff;
+    }
+    .btn-add {
+      width: 100%;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #1a73e8;
+      background-color: #eef6ff;
+      border: 1.5px dashed #1a73e8;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-bottom: 14px;
+    }
+    .btn-add:disabled {
+      color: #94a3b8;
+      border-color: #cbd5e1;
+      background-color: #f8fafc;
+      cursor: not-allowed;
     }
     .btn {
       width: 100%;
@@ -77,7 +139,6 @@
       border: none;
       border-radius: 8px;
       cursor: pointer;
-      margin-top: 8px;
     }
     .btn:disabled {
       background-color: #a5d6a7;
@@ -87,65 +148,160 @@
       text-align: center;
       padding: 20px 0;
       word-break: break-all;
+      line-height: 1.7;
     }
-    #qrcode {
+    .btn-guide {
+      display: inline-block;
+      margin-top: 14px;
+      padding: 10px 18px;
+      background: #1a73e8;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+    .qr-result-card {
+      border: 1.5px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 16px 14px;
+      margin-top: 16px;
+      background: #fafbfd;
+      text-align: center;
+    }
+    .qr-box {
       display: flex;
       justify-content: center;
-      margin: 20px auto;
-      padding: 16px;
+      margin: 12px auto;
+      padding: 14px;
       background: #fff;
       border: 2px solid #eee;
-      border-radius: 12px;
+      border-radius: 10px;
       width: fit-content;
     }
     .info-card {
-      background: #f8f9fa;
+      background: #fff;
+      border: 1px solid #e2e8f0;
       border-radius: 8px;
-      padding: 14px;
+      padding: 12px;
       text-align: left;
       font-size: 14px;
       line-height: 1.7;
-      margin-top: 12px;
+      margin-top: 10px;
     }
     .notice {
       font-size: 12px;
       color: #d93025;
-      margin-top: 12px;
+      margin-top: 14px;
+      line-height: 1.6;
     }
     .hidden { display: none; }
   </style>
 </head>
 <body>
   <div class="container">
-    <!-- 読み込み中 -->
+    <!-- 読み込み・案内確認中 -->
     <div id="loadingView" class="status-box">
-      <p>LINE情報を確認しています...</p>
+      <p>申し込み情報を確認しています...</p>
+      <a id="guideLinkBtn" class="btn-guide hidden" href="guide.html">案内ページへ戻る</a>
     </div>
 
     <!-- 申し込みフォーム -->
     <div id="formView" class="hidden">
       <h1>卓球大会 参加申し込み</h1>
-      <p class="subtitle">必要事項を入力して登録ボタンを押してください。<br>参加費（500円）は当日受付にてお支払いください。</p>
+      <p class="subtitle">
+        必要事項を入力して登録ボタンを押してください。（1〜10人まで）<br>
+        <strong>参加費（1人 500円）は当日受付にてお支払いください。</strong>
+      </p>
+
+      <div class="count-bar">
+        <span>現在の入力人数：<span id="personCount">1</span> / 10人</span>
+        <span>当日参加費合計：<span id="totalFee">500</span>円</span>
+      </div>
 
       <form id="entryForm">
+        <div id="participantsContainer"></div>
+
+        <button type="button" id="addPersonBtn" class="btn-add">＋ 参加者を追加する（最大10人）</button>
+        <button type="submit" id="submitBtn" class="btn">登録してQRコードを発行</button>
+      </form>
+    </div>
+
+    <!-- 登録完了 & QR表示 -->
+    <div id="completeView" class="status-box hidden">
+      <h1 id="completeTitle">申し込みが完了しました</h1>
+      <p class="subtitle">当日受付で各自のQRコードを提示してください。</p>
+
+      <div id="qrListContainer"></div>
+
+      <p class="notice">
+        ※当日受付で参加費（1人 500円）をお支払いください。<br>
+        ※このQRコードはリッチメニューの「マイQRコード」からいつでも再表示できます。
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxNJE64SiQRyrerjzW9qDqJk8z7nOYNw84U4rzyzlwWXULNGw8cCcpmh3r0mIrhCM50_w/exec'; // GASのWebアプリURL（/exec）に書き換え
+    const GUIDE_PAGE_URL = 'guide.html'; // 案内ページのURL
+    const MAX_PARTICIPANTS = 10;
+    const FEE_PER_PERSON = 500;
+
+    let currentLineUid = '';
+
+    window.onload = function() {
+      const statusEl = document.querySelector('#loadingView p');
+      const guideBtn = document.getElementById('guideLinkBtn');
+      guideBtn.setAttribute('href', GUIDE_PAGE_URL);
+
+      const params = new URLSearchParams(location.search);
+      const paramLineUid = (params.get('lineUid') || '').trim();
+
+      if (!paramLineUid) {
+        statusEl.innerHTML =
+          'LINE情報が確認できませんでした。<br>' +
+          '案内ページから内容をご確認のうえお進みください。';
+        guideBtn.classList.remove('hidden');
+        return;
+      }
+
+      currentLineUid = paramLineUid;
+      addParticipantCard();
+      document.getElementById('loadingView').classList.add('hidden');
+      document.getElementById('formView').classList.remove('hidden');
+    };
+
+    function addParticipantCard() {
+      const container = document.getElementById('participantsContainer');
+      const currentCount = container.children.length;
+      if (currentCount >= MAX_PARTICIPANTS) return;
+
+      const card = document.createElement('div');
+      card.className = 'person-card';
+      card.innerHTML = `
+        <div class="person-header">
+          <span class="person-title"></span>
+          <button type="button" class="btn-remove">削除</button>
+        </div>
+
         <div class="form-group">
           <label>氏名<span class="required">必須</span></label>
-          <input type="text" id="name" placeholder="例：山田 太郎" required>
+          <input type="text" class="f-name" placeholder="例：山田 太郎" required>
         </div>
 
         <div class="form-group">
           <label>ふりがな<span class="required">必須</span></label>
-          <input type="text" id="kana" placeholder="例：やまだ たろう" required>
+          <input type="text" class="f-kana" placeholder="例：やまだ たろう" required>
         </div>
 
         <div class="form-group">
           <label>所属（チーム・クラブ名）<span class="required">必須</span></label>
-          <input type="text" id="club" placeholder="例：〇〇卓球クラブ（なければ「個人」）" required>
+          <input type="text" class="f-club" placeholder="例：〇〇卓球クラブ（なければ「個人」）" required>
         </div>
 
         <div class="form-group">
           <label>希望リーグ（ランク）<span class="required">必須</span></label>
-          <select id="rank" required>
+          <select class="f-rank" required>
             <option value="">選択してください</option>
             <option value="Sリーグ">Sリーグ（上級）</option>
             <option value="Aリーグ">Aリーグ（中級・初級）</option>
@@ -154,53 +310,43 @@
 
         <div class="form-group">
           <label>備考（任意）</label>
-          <textarea id="note" rows="2" placeholder="連絡事項があればご記入ください"></textarea>
+          <textarea class="f-note" rows="2" placeholder="連絡事項があればご記入ください"></textarea>
         </div>
+      `;
 
-        <button type="submit" id="submitBtn" class="btn">登録してQRコードを発行</button>
-      </form>
-    </div>
+      card.querySelector('.btn-remove').addEventListener('click', function() {
+        card.remove();
+        refreshParticipantCards();
+      });
 
-    <!-- 登録完了 & QR表示 -->
-    <div id="completeView" class="status-box hidden">
-      <h1 id="completeTitle">申し込みが完了しました</h1>
-      <p class="subtitle">当日受付でこのQRコードを提示してください。</p>
+      container.appendChild(card);
+      refreshParticipantCards();
+    }
 
-      <div id="qrcode"></div>
+    function refreshParticipantCards() {
+      const container = document.getElementById('participantsContainer');
+      const cards = Array.from(container.children);
+      const count = cards.length;
 
-      <div class="info-card" id="participantInfo"></div>
-      <p class="notice">※当日受付で参加費 500円 をお支払いください。<br>※このQRコードはリッチメニューの「マイQRコード」からいつでも再表示できます。</p>
-    </div>
-  </div>
+      cards.forEach((card, idx) => {
+        card.querySelector('.person-title').textContent = `参加者 ${idx + 1}人目`;
+        const removeBtn = card.querySelector('.btn-remove');
+        removeBtn.style.display = count > 1 ? 'inline-block' : 'none';
+      });
 
-  <script>
-    const LIFF_ID = '2013048581-YRCitlHa'; // 参加申し込み用LIFF IDに書き換え
-    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxNJE64SiQRyrerjzW9qDqJk8z7nOYNw84U4rzyzlwWXULNGw8cCcpmh3r0mIrhCM50_w/exec'; // GASのWebアプリURL（/exec）に書き換え
-    let currentLineUid = '';
+      document.getElementById('personCount').textContent = count;
+      document.getElementById('totalFee').textContent = (count * FEE_PER_PERSON).toLocaleString();
 
-    window.onload = async function() {
-      const statusEl = document.querySelector('#loadingView p');
-      try {
-        statusEl.textContent = 'LIFFを初期化中...';
-        await liff.init({ liffId: LIFF_ID });
+      const addBtn = document.getElementById('addPersonBtn');
+      addBtn.disabled = count >= MAX_PARTICIPANTS;
+      addBtn.textContent = count >= MAX_PARTICIPANTS
+        ? '最大10人まで入力済みです'
+        : `＋ 参加者を追加する（残り${MAX_PARTICIPANTS - count}人追加可能）`;
+    }
 
-        if (!liff.isLoggedIn()) {
-          liff.login();
-          return;
-        }
-
-        statusEl.textContent = 'プロフィールを取得中...';
-        const profile = await liff.getProfile();
-        currentLineUid = profile.userId;
-
-        document.getElementById('loadingView').classList.add('hidden');
-        document.getElementById('formView').classList.remove('hidden');
-      } catch (err) {
-        statusEl.innerHTML =
-          'LINE連携の初期化に失敗しました。LINEアプリ内から開いてください。<br>' +
-          (err && err.message ? err.message : String(err));
-      }
-    };
+    document.getElementById('addPersonBtn').addEventListener('click', function() {
+      addParticipantCard();
+    });
 
     document.getElementById('entryForm').addEventListener('submit', async function(e) {
       e.preventDefault();
@@ -208,18 +354,22 @@
       btn.disabled = true;
       btn.textContent = '登録処理中...';
 
+      const cards = Array.from(document.getElementById('participantsContainer').children);
+      const participants = cards.map(card => ({
+        name: card.querySelector('.f-name').value.trim(),
+        kana: card.querySelector('.f-kana').value.trim(),
+        club: card.querySelector('.f-club').value.trim(),
+        rank: card.querySelector('.f-rank').value,
+        note: card.querySelector('.f-note').value.trim()
+      }));
+
       const payload = {
-        action: 'registerParticipant',
+        action: 'registerParticipants',
         lineUid: currentLineUid,
-        name: document.getElementById('name').value,
-        kana: document.getElementById('kana').value,
-        club: document.getElementById('club').value,
-        rank: document.getElementById('rank').value,
-        note: document.getElementById('note').value
+        participants: participants
       };
 
       try {
-        // GASのCORSプリフライト回避のため text/plain で送信し、GAS側で JSON.parse する
         const response = await fetch(GAS_API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -247,25 +397,36 @@
       document.getElementById('formView').classList.add('hidden');
       document.getElementById('completeView').classList.remove('hidden');
 
-      if (res.status === 'already_registered') {
-        document.getElementById('completeTitle').textContent = 'すでに申し込み済みです';
-      }
+      const list = res.participants || [];
+      document.getElementById('completeTitle').textContent = `${list.length}名分の申し込みが完了しました`;
 
-      document.getElementById('participantInfo').innerHTML =
-        `<strong>エントリーID：</strong>${res.entryId}<br>` +
-        `<strong>氏名：</strong>${res.name}<br>` +
-        `<strong>所属：</strong>${res.club}<br>` +
-        `<strong>リーグ：</strong>${res.rank}<br>` +
-        `<strong>参加費：</strong>500円（当日現金払い）`;
+      const qrListContainer = document.getElementById('qrListContainer');
+      qrListContainer.innerHTML = '';
 
-      const qrContainer = document.getElementById('qrcode');
-      qrContainer.innerHTML = '';
-      // USBリーダーで読み取る文字列（エントリーIDのみ）をQR化
-      new QRCode(qrContainer, {
-        text: res.entryId,
-        width: 220,
-        height: 220,
-        correctLevel: QRCode.CorrectLevel.M
+      list.forEach((p, idx) => {
+        const card = document.createElement('div');
+        card.className = 'qr-result-card';
+
+        const qrId = 'qrcode_' + idx;
+        card.innerHTML =
+          `<div style="font-weight:bold; color:#1a73e8; margin-bottom:4px;">【${idx + 1}人目】${p.name} 様</div>` +
+          `<div id="${qrId}" class="qr-box"></div>` +
+          `<div class="info-card">` +
+          `<strong>エントリーID：</strong>${p.entryId}<br>` +
+          `<strong>氏名：</strong>${p.name}<br>` +
+          `<strong>所属：</strong>${p.club}<br>` +
+          `<strong>リーグ：</strong>${p.rank}<br>` +
+          `<strong>参加費：</strong>500円（当日現金払い）` +
+          `</div>`;
+
+        qrListContainer.appendChild(card);
+
+        new QRCode(document.getElementById(qrId), {
+          text: p.entryId,
+          width: 200,
+          height: 200,
+          correctLevel: QRCode.CorrectLevel.M
+        });
       });
     }
   </script>
