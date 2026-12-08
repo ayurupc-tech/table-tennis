@@ -8,18 +8,18 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", sans-serif;
       background-color: #f4f6f9;
       margin: 0;
       padding: 16px;
       color: #333;
     }
     .container {
-      max-width: 440px;
+      max-width: 460px;
       margin: 0 auto;
       background: #fff;
       border-radius: 12px;
-      padding: 24px 20px;
+      padding: 24px 18px;
       box-shadow: 0 2px 10px rgba(0,0,0,0.06);
       text-align: center;
     }
@@ -33,31 +33,45 @@
       color: #666;
       margin-bottom: 16px;
     }
-    #qrcode {
+    .qr-card {
+      border: 1.5px solid #dbeafe;
+      border-radius: 12px;
+      padding: 16px 14px;
+      margin-bottom: 18px;
+      background: #fafbfd;
+    }
+    .person-label {
+      font-size: 16px;
+      font-weight: bold;
+      color: #1a73e8;
+      margin-bottom: 8px;
+    }
+    .qr-box {
       display: flex;
       justify-content: center;
-      margin: 16px auto;
-      padding: 18px;
+      margin: 12px auto;
+      padding: 16px;
       background: #fff;
       border: 2px solid #1a73e8;
       border-radius: 12px;
       width: fit-content;
     }
     .entry-id {
-      font-size: 22px;
+      font-size: 20px;
       font-weight: bold;
       letter-spacing: 2px;
       color: #111;
       margin: 8px 0;
     }
     .info-card {
-      background: #f8f9fa;
+      background: #fff;
+      border: 1px solid #e2e8f0;
       border-radius: 8px;
-      padding: 14px;
+      padding: 12px;
       text-align: left;
-      font-size: 15px;
+      font-size: 14px;
       line-height: 1.7;
-      margin-top: 12px;
+      margin-top: 10px;
     }
     .badge {
       display: inline-block;
@@ -79,12 +93,8 @@
 
     <div id="qrView" class="hidden">
       <h1>受付用 マイQRコード</h1>
-      <p class="subtitle">受付の読み取り機にこの画面をかざしてください</p>
-
-      <div id="qrcode"></div>
-      <div class="entry-id" id="displayId"></div>
-
-      <div class="info-card" id="detailBox"></div>
+      <p class="subtitle">受付の読み取り機に各自のQRコードをかざしてください</p>
+      <div id="qrCardsContainer"></div>
     </div>
 
     <div id="notFoundView" class="hidden">
@@ -95,7 +105,7 @@
 
   <script>
     const LIFF_ID = '2013048581-XDXXcitg'; // マイQR表示用LIFF IDに書き換え
-    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxNJE64SiQRyrerjzW9qDqJk8z7nOYNw84U4rzyzlwWXULNGw8cCcpmh3r0mIrhCM50_w/exec'; // GASのWebアプリURL（/exec）に書き換え
+    const GAS_API_URL = 'https://script.google.com/macros/s/XXXX/exec'; // GASのWebアプリURL（/exec）に書き換え
 
     window.onload = async function() {
       const statusEl = document.querySelector('#loadingView p');
@@ -123,8 +133,8 @@
         const res = await response.json();
         document.getElementById('loadingView').classList.add('hidden');
 
-        if (res.status === 'found') {
-          renderQrView(res);
+        if (res.status === 'found' && Array.isArray(res.participants) && res.participants.length > 0) {
+          renderQrViews(res.participants);
         } else if (res.status === 'not_found') {
           document.getElementById('notFoundView').classList.remove('hidden');
         } else {
@@ -137,25 +147,37 @@
       }
     };
 
-    function renderQrView(res) {
+    function renderQrViews(participants) {
       document.getElementById('qrView').classList.remove('hidden');
-      document.getElementById('displayId').textContent = res.entryId;
+      const container = document.getElementById('qrCardsContainer');
+      container.innerHTML = '';
 
-      const badgeClass = res.checkinStatus === '受付済' ? 'badge-paid' : 'badge-unpaid';
-      document.getElementById('detailBox').innerHTML =
-        `<strong>氏名：</strong>${res.name}（${res.kana}）<br>` +
-        `<strong>所属：</strong>${res.club}<br>` +
-        `<strong>リーグ：</strong>${res.rank}<br>` +
-        `<strong>受付状況：</strong><span class="badge ${badgeClass}">${res.checkinStatus}</span><br>` +
-        `<strong>参加費：</strong>500円（${res.feeStatus}）`;
+      participants.forEach((p, idx) => {
+        const badgeClass = p.checkinStatus === '受付済' ? 'badge-paid' : 'badge-unpaid';
+        const qrId = 'myqr_' + idx;
 
-      const qrContainer = document.getElementById('qrcode');
-      qrContainer.innerHTML = '';
-      new QRCode(qrContainer, {
-        text: res.entryId,
-        width: 240,
-        height: 240,
-        correctLevel: QRCode.CorrectLevel.M
+        const card = document.createElement('div');
+        card.className = 'qr-card';
+        card.innerHTML =
+          `<div class="person-label">${idx + 1}人目：${p.name} 様</div>` +
+          `<div id="${qrId}" class="qr-box"></div>` +
+          `<div class="entry-id">${p.entryId}</div>` +
+          `<div class="info-card">` +
+          `<strong>氏名：</strong>${p.name}（${p.kana}）<br>` +
+          `<strong>所属：</strong>${p.club}<br>` +
+          `<strong>リーグ：</strong>${p.rank}<br>` +
+          `<strong>受付状況：</strong><span class="badge ${badgeClass}">${p.checkinStatus}</span><br>` +
+          `<strong>参加費：</strong>500円（${p.feeStatus}）` +
+          `</div>`;
+
+        container.appendChild(card);
+
+        new QRCode(document.getElementById(qrId), {
+          text: p.entryId,
+          width: 220,
+          height: 220,
+          correctLevel: QRCode.CorrectLevel.M
+        });
       });
     }
   </script>
