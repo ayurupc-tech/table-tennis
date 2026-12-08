@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>マイQRコード表示</title>
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -93,32 +94,46 @@
   </div>
 
   <script>
-    const LIFF_ID = "<?= liffId ?>";
+    const LIFF_ID = 'XXXX'; // マイQR表示用LIFF IDに書き換え
+    const GAS_API_URL = 'https://script.google.com/macros/s/XXXX/exec'; // GASのWebアプリURL（/exec）に書き換え
 
     window.onload = async function() {
+      const statusEl = document.querySelector('#loadingView p');
       try {
+        statusEl.textContent = 'LIFFを初期化中...';
         await liff.init({ liffId: LIFF_ID });
+
         if (!liff.isLoggedIn()) {
           liff.login();
           return;
         }
+
+        statusEl.textContent = '参加情報を読み込み中...';
         const profile = await liff.getProfile();
 
-        google.script.run
-          .withSuccessHandler(function(res) {
-            document.getElementById('loadingView').classList.add('hidden');
-            if (res.status === 'found') {
-              renderQrView(res);
-            } else {
-              document.getElementById('notFoundView').classList.remove('hidden');
-            }
-          })
-          .withFailureHandler(function(err) {
-            alert('データの取得に失敗しました：' + err.message);
-          })
-          .getParticipantByLineUid(profile.userId);
+        const url = GAS_API_URL +
+          '?action=getParticipant' +
+          '&lineUid=' + encodeURIComponent(profile.userId);
+
+        const response = await fetch(url, { method: 'GET' });
+        if (!response.ok) {
+          throw new Error('通信エラー（HTTP ' + response.status + '）');
+        }
+
+        const res = await response.json();
+        document.getElementById('loadingView').classList.add('hidden');
+
+        if (res.status === 'found') {
+          renderQrView(res);
+        } else if (res.status === 'not_found') {
+          document.getElementById('notFoundView').classList.remove('hidden');
+        } else {
+          throw new Error(res.message || '参加者情報の取得に失敗しました。');
+        }
       } catch (err) {
-        alert('LINE連携エラー：' + err);
+        statusEl.innerHTML =
+          'エラーが発生しました：<br>' +
+          (err && err.message ? err.message : String(err));
       }
     };
 
@@ -134,7 +149,9 @@
         `<strong>受付状況：</strong><span class="badge ${badgeClass}">${res.checkinStatus}</span><br>` +
         `<strong>参加費：</strong>500円（${res.feeStatus}）`;
 
-      new QRCode(document.getElementById('qrcode'), {
+      const qrContainer = document.getElementById('qrcode');
+      qrContainer.innerHTML = '';
+      new QRCode(qrContainer, {
         text: res.entryId,
         width: 240,
         height: 240,
