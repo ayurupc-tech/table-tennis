@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>卓球大会 申し込み内容の変更</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", sans-serif;
+      background-color: #f4f6f9;
+      margin: 0;
+      padding: 16px;
+      color: #333;
+    }
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px 18px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    }
+    h1 {
+      font-size: 20px;
+      margin: 0 0 8px;
+      color: #1a73e8;
+      text-align: center;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: #555;
+      text-align: center;
+      margin-bottom: 18px;
+      line-height: 1.6;
+    }
+    .summary-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #eef6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      font-weight: bold;
+      color: #1e40af;
+    }
+    .person-card {
+      border: 1.5px solid #dce3ec;
+      border-radius: 10px;
+      padding: 16px 14px;
+      margin-bottom: 16px;
+      background: #fafbfd;
+    }
+    .person-card.cancelled {
+      background: #fef2f2;
+      border-color: #fecaca;
+      opacity: 0.75;
+    }
+    .person-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+      gap: 8px;
+    }
+    .person-title {
+      font-size: 14px;
+      font-weight: bold;
+      color: #1a73e8;
+    }
+    .entry-badge {
+      font-size: 12px;
+      background: #e2e8f0;
+      color: #334155;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    .cancel-check {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      color: #b91c1c;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+    .form-group {
+      margin-bottom: 12px;
+    }
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+    .required {
+      background: #e53935;
+      color: #fff;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-left: 6px;
+    }
+    input[type="text"], select, textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 11px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      background: #fff;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #1a73e8;
+    }
+    .btn-add {
+      width: 100%;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: bold;
+      color: #1a73e8;
+      background-color: #eef6ff;
+      border: 1.5px dashed #1a73e8;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-bottom: 14px;
+    }
+    .btn-add:disabled {
+      color: #94a3b8;
+      border-color: #cbd5e1;
+      background-color: #f8fafc;
+      cursor: not-allowed;
+    }
+    .btn-save {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: bold;
+      color: #fff;
+      background-color: #06c755;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn-save:disabled {
+      background-color: #a5d6a7;
+      cursor: not-allowed;
+    }
+    .btn-sub {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      text-align: center;
+      text-decoration: none;
+      padding: 12px;
+      margin-top: 12px;
+      font-size: 14px;
+      font-weight: bold;
+      color: #1a73e8;
+      background: #eef6ff;
+      border-radius: 8px;
+    }
+    .status-box {
+      text-align: center;
+      padding: 20px 0;
+      line-height: 1.7;
+      word-break: break-all;
+    }
+    .message-banner {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      font-weight: bold;
+      text-align: center;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="loadingView" class="status-box">
+      <p>申し込み内容を読み込んでいます...</p>
+      <a id="guideFallbackBtn" class="btn-sub hidden" href="guide.html">案内ページへ戻る</a>
+    </div>
+
+    <div id="editView" class="hidden">
+      <h1>申し込み内容の変更</h1>
+      <p class="subtitle">
+        登録済みの内容を修正・追加・キャンセルできます。<br>
+        <strong>参加費（1人 500円）は当日受付にてお支払いください。</strong>
+      </p>
+
+      <div id="saveBanner" class="message-banner hidden">登録内容を更新しました。</div>
+
+      <div class="summary-bar">
+        <span>有効参加人数：<span id="activeCount">0</span> / 10人</span>
+        <span>当日参加費合計：<span id="totalFee">0</span>円</span>
+      </div>
+
+      <form id="editForm">
+        <div id="existingList"></div>
+        <div id="additionList"></div>
+
+        <button type="button" id="addMoreBtn" class="btn-add">＋ 参加者を追加する（最大10人）</button>
+        <button type="submit" id="saveBtn" class="btn-save">変更内容を保存する</button>
+      </form>
+
+      <a id="toQrBtn" class="btn-sub" href="myqr.html">マイQRコードを確認する</a>
+    </div>
+  </div>
+
+  <script>
+    const GAS_API_URL = 'https://script.google.com/macros/s/XXXX/exec'; // GASのWebアプリURL（/exec）に書き換え
+    const GUIDE_PAGE_URL = 'guide.html';
+    const MYQR_PAGE_URL = 'myqr.html';
+    const MAX_PARTICIPANTS = 10;
+    const FEE_PER_PERSON = 500;
+
+    let currentLineUid = '';
+
+    window.onload = async function() {
+      const statusEl = document.querySelector('#loadingView p');
+      const guideBtn = document.getElementById('guideFallbackBtn');
+      guideBtn.setAttribute('href', GUIDE_PAGE_URL);
+      document.getElementById('toQrBtn').setAttribute('href', MYQR_PAGE_URL);
+
+      const params = new URLSearchParams(location.search);
+      currentLineUid = (params.get('lineUid') || '').trim();
+
+      if (!currentLineUid) {
+        statusEl.innerHTML = 'LINE情報が確認できませんでした。<br>案内ページから開き直してください。';
+        guideBtn.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        await loadParticipants();
+        document.getElementById('loadingView').classList.add('hidden');
+        document.getElementById('editView').classList.remove('hidden');
+      } catch (err) {
+        statusEl.innerHTML =
+          '読み込みに失敗しました：<br>' +
+          (err && err.message ? err.message : String(err));
+        guideBtn.classList.remove('hidden');
+      }
+    };
+
+    async function loadParticipants() {
+      const url = GAS_API_URL +
+        '?action=getParticipant' +
+        '&lineUid=' + encodeURIComponent(currentLineUid);
+
+      const response = await fetch(url, { method: 'GET' });
+      if (!response.ok) {
+        throw new Error('通信エラー（HTTP ' + response.status + '）');
+      }
+
+      const res = await response.json();
+      if (res.status === 'error') {
+        throw new Error(res.message || 'データ取得エラー');
+      }
+
+      const existingList = document.getElementById('existingList');
+      const additionList = document.getElementById('additionList');
+      existingList.innerHTML = '';
+      additionList.innerHTML = '';
+
+      const list = (res.status === 'found' && Array.isArray(res.participants)) ? res.participants : [];
+      list.forEach((p, idx) => {
+        existingList.appendChild(createExistingCard(p, idx));
+      });
+
+      updateSummary();
+    }
+
+    function createExistingCard(p, idx) {
+      const card = document.createElement('div');
+      card.className = 'person-card existing-card';
+      card.dataset.entryId = p.entryId;
+
+      card.innerHTML = `
+        <div class="person-header">
+          <span class="person-title">登録済み ${idx + 1}人目</span>
+          <span class="entry-badge">ID: ${p.entryId}</span>
+        </div>
+
+        <div class="form-group">
+          <label>氏名<span class="required">必須</span></label>
+          <input type="text" class="e-name" value="${escapeAttr(p.name)}" required>
+        </div>
+
+        <div class="form-group">
+          <label>ふりがな<span class="required">必須</span></label>
+          <input type="text" class="e-kana" value="${escapeAttr(p.kana)}" required>
+        </div>
+
+        <div class="form-group">
+          <label>所属（チーム・クラブ名）<span class="required">必須</span></label>
+          <input type="text" class="e-club" value="${escapeAttr(p.club)}" required>
+        </div>
+
+        <div class="form-group">
+          <label>希望リーグ（ランク）<span class="required">必須</span></label>
+          <select class="e-rank" required>
+            <option value="Sリーグ" ${p.rank === 'Sリーグ' ? 'selected' : ''}>Sリーグ（上級）</option>
+            <option value="Aリーグ" ${p.rank === 'Aリーグ' ? 'selected' : ''}>Aリーグ（中級・初級）</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>備考（任意）</label>
+          <textarea class="e-note" rows="2">${escapeHtml(p.note || '')}</textarea>
+        </div>
+
+        <label class="cancel-check">
+          <input type="checkbox" class="e-cancel">
+          <span>この参加者をキャンセルする</span>
+        </label>
+      `;
+
+      const cancelCb = card.querySelector('.e-cancel');
+      const inputs = card.querySelectorAll('input:not(.e-cancel), select, textarea');
+
+      cancelCb.addEventListener('change', function() {
+        card.classList.toggle('cancelled', cancelCb.checked);
+        inputs.forEach(el => {
+          el.disabled = cancelCb.checked;
+        });
+        updateSummary();
+      });
+
+      return card;
+    }
+
+    function createAdditionCard() {
+      const card = document.createElement('div');
+      card.className = 'person-card addition-card';
+
+      card.innerHTML = `
+        <div class="person-header">
+          <span class="person-title">追加参加者</span>
+          <button type="button" class="btn-remove-add" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:bold;cursor:pointer;">取消</button>
+        </div>
+
+        <div class="form-group">
+          <label>氏名<span class="required">必須</span></label>
+          <input type="text" class="a-name" placeholder="例：青柳 太郎" required>
+        </div>
+
+        <div class="form-group">
+          <label>ふりがな<span class="required">必須</span></label>
+          <input type="text" class="a-kana" placeholder="例：あおやぎ たろう" required>
+        </div>
+
+        <div class="form-group">
+          <label>所属（チーム・クラブ名）<span class="required">必須</span></label>
+          <input type="text" class="a-club" placeholder="例：〇〇卓球クラブ、個人など" required>
+        </div>
+
+        <div class="form-group">
+          <label>希望リーグ（ランク）<span class="required">必須</span></label>
+          <select class="a-rank" required>
+            <option value="">選択してください</option>
+            <option value="Sリーグ">Sリーグ（上級）</option>
+            <option value="Aリーグ">Aリーグ（中級・初級）</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>備考（任意）</label>
+          <textarea class="a-note" rows="2" placeholder="連絡事項があればご記入ください"></textarea>
+        </div>
+      `;
+
+      card.querySelector('.btn-remove-add').addEventListener('click', function() {
+        card.remove();
+        updateSummary();
+      });
+
+      return card;
+    }
+
+    function updateSummary() {
+      const existingCards = Array.from(document.querySelectorAll('.existing-card'));
+      const additionCards = Array.from(document.querySelectorAll('.addition-card'));
+
+      let activeExisting = 0;
+      existingCards.forEach(card => {
+        const isCancelled = card.querySelector('.e-cancel').checked;
+        if (!isCancelled) activeExisting++;
+      });
+
+      const totalActive = activeExisting + additionCards.length;
+      document.getElementById('activeCount').textContent = totalActive;
+      document.getElementById('totalFee').textContent = (totalActive * FEE_PER_PERSON).toLocaleString();
+
+      const addBtn = document.getElementById('addMoreBtn');
+      addBtn.disabled = totalActive >= MAX_PARTICIPANTS;
+      addBtn.textContent = totalActive >= MAX_PARTICIPANTS
+        ? '合計10人上限に達しています'
+        : `＋ 参加者を追加する（残り${MAX_PARTICIPANTS - totalActive}人追加可能）`;
+    }
+
+    document.getElementById('addMoreBtn').addEventListener('click', function() {
+      const currentTotal = Number(document.getElementById('activeCount').textContent);
+      if (currentTotal >= MAX_PARTICIPANTS) return;
+      document.getElementById('additionList').appendChild(createAdditionCard());
+      updateSummary();
+    });
+
+    document.getElementById('editForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const saveBtn = document.getElementById('saveBtn');
+      const banner = document.getElementById('saveBanner');
+      saveBtn.disabled = true;
+      saveBtn.textContent = '保存中...';
+      banner.classList.add('hidden');
+
+      const updates = Array.from(document.querySelectorAll('.existing-card')).map(card => ({
+        entryId: card.dataset.entryId,
+        cancel: card.querySelector('.e-cancel').checked,
+        name: card.querySelector('.e-name').value.trim(),
+        kana: card.querySelector('.e-kana').value.trim(),
+        club: card.querySelector('.e-club').value.trim(),
+        rank: card.querySelector('.e-rank').value,
+        note: card.querySelector('.e-note').value.trim()
+      }));
+
+      const additions = Array.from(document.querySelectorAll('.addition-card')).map(card => ({
+        name: card.querySelector('.a-name').value.trim(),
+        kana: card.querySelector('.a-kana').value.trim(),
+        club: card.querySelector('.a-club').value.trim(),
+        rank: card.querySelector('.a-rank').value,
+        note: card.querySelector('.a-note').value.trim()
+      }));
+
+      try {
+        const response = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'updateParticipants',
+            lineUid: currentLineUid,
+            updates: updates,
+            additions: additions
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error('通信エラー（HTTP ' + response.status + '）');
+        }
+
+        const res = await response.json();
+        if (res.status === 'error') {
+          throw new Error(res.message || '保存エラー');
+        }
+
+        await loadParticipants();
+        banner.classList.remove('hidden');
+      } catch (err) {
+        alert('保存に失敗しました：' + (err && err.message ? err.message : String(err)));
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = '変更内容を保存する';
+      }
+    });
+
+    function escapeAttr(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+  </script>
+</body>
+</html>
