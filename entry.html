@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>卓球大会 参加申し込み</title>
   <!-- LINE LIFF SDK -->
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
@@ -173,39 +174,17 @@
   </div>
 
   <script>
-    const LIFF_ID = "<?= liffId ?>";
-    let currentLineUid = "";
+    const LIFF_ID = 'XXXX'; // 参加申し込み用LIFF IDに書き換え
+    const GAS_API_URL = 'https://script.google.com/macros/s/XXXX/exec'; // GASのWebアプリURL（/exec）に書き換え
+    let currentLineUid = '';
 
     window.onload = async function() {
       const statusEl = document.querySelector('#loadingView p');
-      let settled = false;
-
-      const timer = setTimeout(() => {
-        if (!settled) {
-          const hasLiff = typeof window.liff !== 'undefined';
-          const isDirectPanel = location.href.indexOf('googleusercontent.com') !== -1 || location.href.indexOf('script.google.com') !== -1;
-          statusEl.innerHTML =
-            'LIFF初期化がタイムアウトしました。<br>' +
-            (isDirectPanel ? '※GASのURLを直接開いている可能性があります。LIFF URL（https://liff.line.me/XXXX）からLINEアプリ内で開いてください。<br><br>' : '') +
-            'LIFF ID・エンドポイントURL・デプロイ設定を確認してください。<br>' +
-            'LIFF SDK読込: ' + (hasLiff ? 'OK' : 'NG（sdk.js未読込）') + '<br>' +
-            '現在のURL: ' + location.href + '<br>' +
-            '現在のLIFF ID: ' + LIFF_ID;
-        }
-      }, 10000);
-
       try {
-        if (typeof window.liff === 'undefined') {
-          throw new Error('window.liff が定義されていません。LIFF SDKの読み込みを確認してください。');
-        }
-
-        statusEl.textContent = 'LIFFを初期化中... (ID: ' + LIFF_ID + ')';
+        statusEl.textContent = 'LIFFを初期化中...';
         await liff.init({ liffId: LIFF_ID });
 
-        statusEl.textContent = 'ログイン状態を確認中...';
         if (!liff.isLoggedIn()) {
-          settled = true;
-          clearTimeout(timer);
           liff.login();
           return;
         }
@@ -214,28 +193,23 @@
         const profile = await liff.getProfile();
         currentLineUid = profile.userId;
 
-        settled = true;
-        clearTimeout(timer);
         document.getElementById('loadingView').classList.add('hidden');
         document.getElementById('formView').classList.remove('hidden');
       } catch (err) {
-        settled = true;
-        clearTimeout(timer);
         statusEl.innerHTML =
-          'エラーで停止しました：<br>' +
-          (err && err.code ? '[' + err.code + '] ' : '') +
-          (err && err.message ? err.message : String(err)) +
-          '<br><br>LIFF ID: ' + LIFF_ID;
+          'LINE連携の初期化に失敗しました。LINEアプリ内から開いてください。<br>' +
+          (err && err.message ? err.message : String(err));
       }
     };
 
-    document.getElementById('entryForm').addEventListener('submit', function(e) {
+    document.getElementById('entryForm').addEventListener('submit', async function(e) {
       e.preventDefault();
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
       btn.textContent = '登録処理中...';
 
       const payload = {
+        action: 'registerParticipant',
         lineUid: currentLineUid,
         name: document.getElementById('name').value,
         kana: document.getElementById('kana').value,
@@ -244,16 +218,29 @@
         note: document.getElementById('note').value
       };
 
-      google.script.run
-        .withSuccessHandler(function(res) {
-          showComplete(res);
-        })
-        .withFailureHandler(function(err) {
-          alert('エラーが発生しました：' + err.message);
-          btn.disabled = false;
-          btn.textContent = '登録してQRコードを発行';
-        })
-        .registerParticipant(payload);
+      try {
+        // GASのCORSプリフライト回避のため text/plain で送信し、GAS側で JSON.parse する
+        const response = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          throw new Error('通信エラー（HTTP ' + response.status + '）');
+        }
+
+        const res = await response.json();
+        if (res.status === 'error') {
+          throw new Error(res.message || '登録処理でエラーが発生しました。');
+        }
+
+        showComplete(res);
+      } catch (err) {
+        alert('エラーが発生しました：' + (err && err.message ? err.message : String(err)));
+        btn.disabled = false;
+        btn.textContent = '登録してQRコードを発行';
+      }
     });
 
     function showComplete(res) {
