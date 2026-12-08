@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>卓球大会 参加申し込み</title>
+  <!-- LINE LIFF SDK -->
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <!-- QRコード生成ライブラリ -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f4f6f9;
+      margin: 0;
+      padding: 16px;
+      color: #333;
+    }
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    }
+    h1 {
+      font-size: 20px;
+      margin: 0 0 8px;
+      color: #1a73e8;
+      text-align: center;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: #666;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .form-group {
+      margin-bottom: 16px;
+    }
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+    .required {
+      background: #e53935;
+      color: #fff;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-left: 6px;
+    }
+    input[type="text"], select, textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      background: #fafafa;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #1a73e8;
+      background: #fff;
+    }
+    .btn {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: bold;
+      color: #fff;
+      background-color: #06c755;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .btn:disabled {
+      background-color: #a5d6a7;
+      cursor: not-allowed;
+    }
+    .status-box {
+      text-align: center;
+      padding: 20px 0;
+      word-break: break-all;
+    }
+    #qrcode {
+      display: flex;
+      justify-content: center;
+      margin: 20px auto;
+      padding: 16px;
+      background: #fff;
+      border: 2px solid #eee;
+      border-radius: 12px;
+      width: fit-content;
+    }
+    .info-card {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 14px;
+      text-align: left;
+      font-size: 14px;
+      line-height: 1.7;
+      margin-top: 12px;
+    }
+    .notice {
+      font-size: 12px;
+      color: #d93025;
+      margin-top: 12px;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 読み込み中 -->
+    <div id="loadingView" class="status-box">
+      <p>LINE情報を確認しています...</p>
+    </div>
+
+    <!-- 申し込みフォーム -->
+    <div id="formView" class="hidden">
+      <h1>卓球大会 参加申し込み</h1>
+      <p class="subtitle">必要事項を入力して登録ボタンを押してください。<br>参加費（500円）は当日受付にてお支払いください。</p>
+
+      <form id="entryForm">
+        <div class="form-group">
+          <label>氏名<span class="required">必須</span></label>
+          <input type="text" id="name" placeholder="例：山田 太郎" required>
+        </div>
+
+        <div class="form-group">
+          <label>ふりがな<span class="required">必須</span></label>
+          <input type="text" id="kana" placeholder="例：やまだ たろう" required>
+        </div>
+
+        <div class="form-group">
+          <label>所属（チーム・クラブ名）<span class="required">必須</span></label>
+          <input type="text" id="club" placeholder="例：〇〇卓球クラブ（なければ「個人」）" required>
+        </div>
+
+        <div class="form-group">
+          <label>希望リーグ（ランク）<span class="required">必須</span></label>
+          <select id="rank" required>
+            <option value="">選択してください</option>
+            <option value="Sリーグ">Sリーグ（上級）</option>
+            <option value="Aリーグ">Aリーグ（中級・初級）</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>備考（任意）</label>
+          <textarea id="note" rows="2" placeholder="連絡事項があればご記入ください"></textarea>
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn">登録してQRコードを発行</button>
+      </form>
+    </div>
+
+    <!-- 登録完了 & QR表示 -->
+    <div id="completeView" class="status-box hidden">
+      <h1 id="completeTitle">申し込みが完了しました</h1>
+      <p class="subtitle">当日受付でこのQRコードを提示してください。</p>
+
+      <div id="qrcode"></div>
+
+      <div class="info-card" id="participantInfo"></div>
+      <p class="notice">※当日受付で参加費 500円 をお支払いください。<br>※このQRコードはリッチメニューの「マイQRコード」からいつでも再表示できます。</p>
+    </div>
+  </div>
+
+  <script>
+    const LIFF_ID = "<?= liffId ?>";
+    let currentLineUid = "";
+
+    window.onload = async function() {
+      const statusEl = document.querySelector('#loadingView p');
+      let settled = false;
+
+      const timer = setTimeout(() => {
+        if (!settled) {
+          const hasLiff = typeof window.liff !== 'undefined';
+          const isDirectPanel = location.href.indexOf('googleusercontent.com') !== -1 || location.href.indexOf('script.google.com') !== -1;
+          statusEl.innerHTML =
+            'LIFF初期化がタイムアウトしました。<br>' +
+            (isDirectPanel ? '※GASのURLを直接開いている可能性があります。LIFF URL（https://liff.line.me/XXXX）からLINEアプリ内で開いてください。<br><br>' : '') +
+            'LIFF ID・エンドポイントURL・デプロイ設定を確認してください。<br>' +
+            'LIFF SDK読込: ' + (hasLiff ? 'OK' : 'NG（sdk.js未読込）') + '<br>' +
+            '現在のURL: ' + location.href + '<br>' +
+            '現在のLIFF ID: ' + LIFF_ID;
+        }
+      }, 10000);
+
+      try {
+        if (typeof window.liff === 'undefined') {
+          throw new Error('window.liff が定義されていません。LIFF SDKの読み込みを確認してください。');
+        }
+
+        statusEl.textContent = 'LIFFを初期化中... (ID: ' + LIFF_ID + ')';
+        await liff.init({ liffId: LIFF_ID });
+
+        statusEl.textContent = 'ログイン状態を確認中...';
+        if (!liff.isLoggedIn()) {
+          settled = true;
+          clearTimeout(timer);
+          liff.login();
+          return;
+        }
+
+        statusEl.textContent = 'プロフィールを取得中...';
+        const profile = await liff.getProfile();
+        currentLineUid = profile.userId;
+
+        settled = true;
+        clearTimeout(timer);
+        document.getElementById('loadingView').classList.add('hidden');
+        document.getElementById('formView').classList.remove('hidden');
+      } catch (err) {
+        settled = true;
+        clearTimeout(timer);
+        statusEl.innerHTML =
+          'エラーで停止しました：<br>' +
+          (err && err.code ? '[' + err.code + '] ' : '') +
+          (err && err.message ? err.message : String(err)) +
+          '<br><br>LIFF ID: ' + LIFF_ID;
+      }
+    };
+
+    document.getElementById('entryForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = '登録処理中...';
+
+      const payload = {
+        lineUid: currentLineUid,
+        name: document.getElementById('name').value,
+        kana: document.getElementById('kana').value,
+        club: document.getElementById('club').value,
+        rank: document.getElementById('rank').value,
+        note: document.getElementById('note').value
+      };
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          showComplete(res);
+        })
+        .withFailureHandler(function(err) {
+          alert('エラーが発生しました：' + err.message);
+          btn.disabled = false;
+          btn.textContent = '登録してQRコードを発行';
+        })
+        .registerParticipant(payload);
+    });
+
+    function showComplete(res) {
+      document.getElementById('formView').classList.add('hidden');
+      document.getElementById('completeView').classList.remove('hidden');
+
+      if (res.status === 'already_registered') {
+        document.getElementById('completeTitle').textContent = 'すでに申し込み済みです';
+      }
+
+      document.getElementById('participantInfo').innerHTML =
+        `<strong>エントリーID：</strong>${res.entryId}<br>` +
+        `<strong>氏名：</strong>${res.name}<br>` +
+        `<strong>所属：</strong>${res.club}<br>` +
+        `<strong>リーグ：</strong>${res.rank}<br>` +
+        `<strong>参加費：</strong>500円（当日現金払い）`;
+
+      const qrContainer = document.getElementById('qrcode');
+      qrContainer.innerHTML = '';
+      // USBリーダーで読み取る文字列（エントリーIDのみ）をQR化
+      new QRCode(qrContainer, {
+        text: res.entryId,
+        width: 220,
+        height: 220,
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+  </script>
+</body>
+</html>
