@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>卓球大会 申し込みのご案内</title>
+  <!-- LINE LIFF SDK -->
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", sans-serif;
+      background-color: #f4f6f9;
+      margin: 0;
+      padding: 16px;
+      color: #222;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 14px;
+      padding: 22px 18px;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.07);
+    }
+    h1 {
+      font-size: 20px;
+      margin: 0 0 6px;
+      color: #1a73e8;
+      text-align: center;
+    }
+    .lead {
+      font-size: 13px;
+      color: #555;
+      text-align: center;
+      margin: 0 0 18px;
+    }
+    .status-banner {
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      text-align: center;
+      word-break: break-all;
+    }
+    .status-banner.error {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .card {
+      border: 1.5px solid #e1e6ee;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+      background: #fafbfd;
+    }
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #1a73e8;
+      margin: 0 0 8px;
+    }
+    .badge {
+      background: #1a73e8;
+      color: #fff;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .highlight-box {
+      background: #eef6ff;
+      border-left: 4px solid #1a73e8;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+    ul {
+      margin: 6px 0 0;
+      padding-left: 20px;
+      font-size: 14px;
+    }
+    li {
+      margin-bottom: 4px;
+    }
+    .flow-diagram {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #f1f5f9;
+      border-radius: 10px;
+      padding: 12px 10px;
+      margin-top: 8px;
+      font-size: 13px;
+      text-align: center;
+    }
+    .flow-box {
+      flex: 1;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 6px;
+      font-weight: bold;
+    }
+    .flow-arrow {
+      font-size: 18px;
+      font-weight: bold;
+      color: #1a73e8;
+      flex-shrink: 0;
+    }
+    .check-area {
+      margin-top: 18px;
+      padding: 14px;
+      background: #fff8e7;
+      border: 1.5px solid #f5c242;
+      border-radius: 10px;
+    }
+    .check-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      user-select: none;
+    }
+    .check-label input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: #06c755;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .btn-next {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      text-align: center;
+      text-decoration: none;
+      padding: 15px;
+      margin-top: 16px;
+      font-size: 16px;
+      font-weight: bold;
+      color: #fff;
+      background-color: #06c755;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background-color 0.2s, opacity 0.2s;
+    }
+    .btn-next.disabled {
+      background-color: #94a3b8;
+      opacity: 0.7;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>卓球大会 申し込みのご案内</h1>
+    <p class="lead">申し込み前に以下の内容をご確認ください。</p>
+
+    <div id="liffStatus" class="status-banner">LINE情報を確認しています...</div>
+
+    <!-- 1. 申し込み人数と対象 -->
+    <div class="card">
+      <div class="card-title"><span class="badge">1</span>申し込み人数と対象の方</div>
+      <div class="highlight-box">1つのLINEから【1〜15人】まで申し込みできます</div>
+      <ul>
+        <li>大会に来られる参加者</li>
+        <li>同伴される保護者の方</li>
+        <li><strong>送り迎えのみの用事がある保護者の方</strong>も、こちらでアナウンスいたしますので安心して申し込みください</li>
+      </ul>
+    </div>
+
+    <!-- 2. アナウンスと通知設定 -->
+    <div class="card">
+      <div class="card-title"><span class="badge">2</span>大会進行アナウンスと通知設定</div>
+      <p style="margin: 0 0 6px; font-size: 14px;">登録した方のLINEに<strong>大会進行のアナウンス</strong>が流れます。</p>
+      <p style="margin: 0 0 4px; font-size: 14px;">通知は設定で切ることができます。<strong>通知を切った場合</strong>は、以下の連絡のみ届きます。</p>
+      <ul>
+        <li>試合開始</li>
+        <li>大会終了（※終了の何分前に通知するか設定できます）</li>
+        <li>運営からの直接的なメッセージ（怪我、リタイアなど）</li>
+      </ul>
+    </div>
+
+    <!-- 3. お子様＋送迎保護者の共有 -->
+    <div class="card">
+      <div class="card-title"><span class="badge">3</span>お子様と送迎保護者のアナウンス共有</div>
+      <div class="flow-diagram">
+        <div class="flow-box">お子様のスマホで<br>申し込み</div>
+        <div class="flow-arrow">＋</div>
+        <div class="flow-box">送迎の保護者が<br>公式LINEを追加</div>
+        <div class="flow-arrow">➔</div>
+        <div class="flow-box">アナウンスなどを<br>共有できます</div>
+      </div>
+    </div>
+
+    <!-- 4. 申し込み方法が分からない場合 -->
+    <div class="card">
+      <div class="card-title"><span class="badge">4</span>申し込み方法が分からない方へ</div>
+      <p style="margin: 0; font-size: 14px;">
+        申し込み方法がよく分からない方には、<strong>当日会場でのご案内</strong>または<strong>紙の記入表</strong>がございます。<br>
+        <strong>当日の試合開始時間までに会場に来ていただければ参加できます</strong>ので、安心して会場にお越しください。
+      </p>
+    </div>
+
+    <!-- 確認チェック＆遷移 -->
+    <div class="check-area">
+      <label class="check-label">
+        <input type="checkbox" id="confirmCheck">
+        <span>上記を確認しました。</span>
+      </label>
+    </div>
+
+    <a id="nextBtn" class="btn-next disabled" href="entry.html">申し込みページへ</a>
+  </div>
+
+  <script>
+    const LIFF_ID = '2013048581-YRCitlHa'; // 「参加者申し込みweb」のLIFF IDに書き換え
+    const ENTRY_PAGE_BASE = 'entry.html'; // 同一フォルダ内の entry.html に遷移
+
+    let currentLineUid = '';
+    let liffReady = false;
+
+    const statusEl = document.getElementById('liffStatus');
+    const checkEl = document.getElementById('confirmCheck');
+    const nextBtn = document.getElementById('nextBtn');
+
+    function buildEntryUrl() {
+      if (!currentLineUid) {
+        return ENTRY_PAGE_BASE;
+      }
+      const sep = ENTRY_PAGE_BASE.indexOf('?') === -1 ? '?' : '&';
+      return ENTRY_PAGE_BASE + sep + 'lineUid=' + encodeURIComponent(currentLineUid);
+    }
+
+    function updateButtonState() {
+      nextBtn.setAttribute('href', buildEntryUrl());
+      if (checkEl.checked && liffReady) {
+        nextBtn.classList.remove('disabled');
+      } else {
+        nextBtn.classList.add('disabled');
+      }
+    }
+
+    window.onload = async function() {
+      try {
+        if (typeof window.liff === 'undefined') {
+          throw new Error('LIFF SDKを読み込めませんでした。');
+        }
+
+        await liff.init({ liffId: LIFF_ID });
+
+        if (!liff.isLoggedIn()) {
+          liff.login();
+          return;
+        }
+
+        const profile = await liff.getProfile();
+        currentLineUid = profile.userId || '';
+        liffReady = true;
+
+        statusEl.textContent = 'LINE連携完了：内容を確認してチェックを入れてください。';
+        updateButtonState();
+      } catch (err) {
+        statusEl.classList.add('error');
+        statusEl.innerHTML =
+          'LINE連携の確認に失敗しました。LINEアプリ内から開き直してください。<br>' +
+          (err && err.message ? err.message : String(err));
+        liffReady = false;
+        updateButtonState();
+      }
+    };
+
+    checkEl.addEventListener('change', function() {
+      updateButtonState();
+    });
+
+    nextBtn.addEventListener('click', function(e) {
+      if (!checkEl.checked || !liffReady) {
+        e.preventDefault();
+        return;
+      }
+      location.href = buildEntryUrl();
+    });
+  </script>
+</body>
+</html>
