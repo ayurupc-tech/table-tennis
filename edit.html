@@ -110,7 +110,7 @@
       border-radius: 4px;
       margin-left: 6px;
     }
-    input[type="text"], select, textarea {
+    input[type="text"], input[type="number"], select, textarea {
       width: 100%;
       box-sizing: border-box;
       padding: 11px;
@@ -309,6 +309,11 @@
         </div>
 
         <div class="form-group">
+          <label>年齢<span class="required">必須</span></label>
+          <input type="number" class="e-age" min="1" max="120" inputmode="numeric" value="${escapeAttr(p.age)}" required>
+        </div>
+
+        <div class="form-group">
           <label>所属（チーム・クラブ名）<span class="required">必須</span></label>
           <input type="text" class="e-club" value="${escapeAttr(p.club)}" required>
         </div>
@@ -367,6 +372,11 @@
         </div>
 
         <div class="form-group">
+          <label>年齢<span class="required">必須</span></label>
+          <input type="number" class="a-age" min="1" max="120" inputmode="numeric" placeholder="例：25" required>
+        </div>
+
+        <div class="form-group">
           <label>所属（チーム・クラブ名）<span class="required">必須</span></label>
           <input type="text" class="a-club" placeholder="例：〇〇卓球クラブ、個人など" required>
         </div>
@@ -422,12 +432,31 @@
       updateSummary();
     });
 
+    async function postUpdate(updates, additions, forceConfirm) {
+      const response = await fetch(GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'updateParticipants',
+          lineUid: currentLineUid,
+          updates: updates,
+          additions: additions,
+          forceConfirm: forceConfirm
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('通信エラー（HTTP ' + response.status + '）');
+      }
+      return await response.json();
+    }
+
     document.getElementById('editForm').addEventListener('submit', async function(e) {
       e.preventDefault();
       const saveBtn = document.getElementById('saveBtn');
       const banner = document.getElementById('saveBanner');
       saveBtn.disabled = true;
-      saveBtn.textContent = '保存中...';
+      saveBtn.textContent = '確認中...';
       banner.classList.add('hidden');
 
       const updates = Array.from(document.querySelectorAll('.existing-card')).map(card => ({
@@ -435,6 +464,7 @@
         cancel: card.querySelector('.e-cancel').checked,
         name: card.querySelector('.e-name').value.trim(),
         kana: card.querySelector('.e-kana').value.trim(),
+        age: card.querySelector('.e-age').value.trim(),
         club: card.querySelector('.e-club').value.trim(),
         rank: card.querySelector('.e-rank').value,
         note: card.querySelector('.e-note').value.trim()
@@ -443,28 +473,28 @@
       const additions = Array.from(document.querySelectorAll('.addition-card')).map(card => ({
         name: card.querySelector('.a-name').value.trim(),
         kana: card.querySelector('.a-kana').value.trim(),
+        age: card.querySelector('.a-age').value.trim(),
         club: card.querySelector('.a-club').value.trim(),
         rank: card.querySelector('.a-rank').value,
         note: card.querySelector('.a-note').value.trim()
       }));
 
       try {
-        const response = await fetch(GAS_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'updateParticipants',
-            lineUid: currentLineUid,
-            updates: updates,
-            additions: additions
-          })
-        });
+        let res = await postUpdate(updates, additions, false);
 
-        if (!response.ok) {
-          throw new Error('通信エラー（HTTP ' + response.status + '）');
+        if (res.status === 'confirm_required' && Array.isArray(res.warnings)) {
+          for (let i = 0; i < res.warnings.length; i++) {
+            const ok = window.confirm(res.warnings[i].message);
+            if (!ok) {
+              saveBtn.disabled = false;
+              saveBtn.textContent = '変更内容を保存する';
+              return;
+            }
+          }
+          saveBtn.textContent = '保存中...';
+          res = await postUpdate(updates, additions, true);
         }
 
-        const res = await response.json();
         if (res.status === 'error') {
           throw new Error(res.message || '保存エラー');
         }
