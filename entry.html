@@ -98,7 +98,7 @@
       border-radius: 4px;
       margin-left: 6px;
     }
-    input[type="text"], select, textarea {
+    input[type="text"], input[type="number"], select, textarea {
       width: 100%;
       box-sizing: border-box;
       padding: 11px;
@@ -160,14 +160,18 @@
       background-color: #93c5fd;
       cursor: not-allowed;
     }
-    .btn-paid {
+    .btn-back {
+      display: block;
       width: 100%;
+      box-sizing: border-box;
+      text-align: center;
+      text-decoration: none;
       padding: 13px;
       font-size: 15px;
       font-weight: bold;
-      color: #fff;
-      background-color: #0f766e;
-      border: none;
+      color: #1a73e8;
+      background-color: #eef6ff;
+      border: 1.5px solid #1a73e8;
       border-radius: 8px;
       cursor: pointer;
       margin-top: 14px;
@@ -236,20 +240,6 @@
       line-height: 1.7;
       margin-top: 10px;
     }
-    .completed-list {
-      margin-top: 16px;
-      text-align: left;
-    }
-    .completed-row {
-      background: #dcfce7;
-      border: 1.5px solid #86efac;
-      color: #166534;
-      border-radius: 10px;
-      padding: 12px 14px;
-      margin-bottom: 10px;
-      font-size: 16px;
-      font-weight: bold;
-    }
     .notice {
       font-size: 12px;
       color: #d93025;
@@ -307,11 +297,8 @@
         <div style="font-weight:bold; color:#1a73e8; font-size:15px;">受付用 一括QRコード</div>
         <div id="qrcode" class="qr-box"></div>
         <div class="info-card" id="batchTargetInfo"></div>
-        <button type="button" id="markPaidBtn" class="btn-paid">支払いが完了しました</button>
+        <a id="backToMyQrBtn" class="btn-back" href="myqr.html">受付用 マイQRコードページに戻る</a>
       </div>
-
-      <!-- 支払い完了後の表示エリア（QRコード削除後） -->
-      <div id="completedSection" class="completed-list hidden"></div>
 
       <p class="notice">
         ※当日受付で参加費（1人 500円）をお支払いください。<br>
@@ -323,6 +310,7 @@
   <script>
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxNJE64SiQRyrerjzW9qDqJk8z7nOYNw84U4rzyzlwWXULNGw8cCcpmh3r0mIrhCM50_w/exec'; // GASのWebアプリURL（/exec）に書き換え
     const GUIDE_PAGE_URL = 'guide.html';
+    const MYQR_PAGE_URL = 'myqr.html';
     const MAX_PARTICIPANTS = 10;
     const FEE_PER_PERSON = 500;
 
@@ -333,6 +321,7 @@
       const statusEl = document.querySelector('#loadingView p');
       const guideBtn = document.getElementById('guideLinkBtn');
       guideBtn.setAttribute('href', GUIDE_PAGE_URL);
+      document.getElementById('backToMyQrBtn').setAttribute('href', MYQR_PAGE_URL);
 
       const params = new URLSearchParams(location.search);
       const paramLineUid = (params.get('lineUid') || '').trim();
@@ -372,6 +361,11 @@
         <div class="form-group">
           <label>ふりがな<span class="required">必須</span></label>
           <input type="text" class="f-kana" placeholder="例：あおやぎ たろう" required>
+        </div>
+
+        <div class="form-group">
+          <label>年齢<span class="required">必須</span></label>
+          <input type="number" class="f-age" min="1" max="120" inputmode="numeric" placeholder="例：25" required>
         </div>
 
         <div class="form-group">
@@ -428,39 +422,56 @@
       addParticipantCard();
     });
 
+    async function postRegister(participants, forceConfirm) {
+      const response = await fetch(GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'registerParticipants',
+          lineUid: currentLineUid,
+          participants: participants,
+          forceConfirm: forceConfirm
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('通信エラー（HTTP ' + response.status + '）');
+      }
+      return await response.json();
+    }
+
     document.getElementById('entryForm').addEventListener('submit', async function(e) {
       e.preventDefault();
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
-      btn.textContent = '登録処理中...';
+      btn.textContent = '確認中...';
 
       const cards = Array.from(document.getElementById('participantsContainer').children);
       const participants = cards.map(card => ({
         name: card.querySelector('.f-name').value.trim(),
         kana: card.querySelector('.f-kana').value.trim(),
+        age: card.querySelector('.f-age').value.trim(),
         club: card.querySelector('.f-club').value.trim(),
         rank: card.querySelector('.f-rank').value,
         note: card.querySelector('.f-note').value.trim()
       }));
 
-      const payload = {
-        action: 'registerParticipants',
-        lineUid: currentLineUid,
-        participants: participants
-      };
-
       try {
-        const response = await fetch(GAS_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
+        let res = await postRegister(participants, false);
 
-        if (!response.ok) {
-          throw new Error('通信エラー（HTTP ' + response.status + '）');
+        if (res.status === 'confirm_required' && Array.isArray(res.warnings)) {
+          for (let i = 0; i < res.warnings.length; i++) {
+            const ok = window.confirm(res.warnings[i].message);
+            if (!ok) {
+              btn.disabled = false;
+              btn.textContent = '登録して手続きへ進む';
+              return;
+            }
+          }
+          btn.textContent = '登録処理中...';
+          res = await postRegister(participants, true);
         }
 
-        const res = await response.json();
         if (res.status === 'error') {
           throw new Error(res.message || '登録処理でエラーが発生しました。');
         }
@@ -489,12 +500,12 @@
         label.innerHTML = `
           <input type="checkbox" class="pay-check" data-index="${idx}" checked>
           <div>
-            <div style="font-weight:bold; font-size:15px;">${escapeHtml(p.name)}（${escapeHtml(p.rank)}）</div>
+            <div style="font-weight:bold; font-size:15px;">${escapeHtml(p.name)}（${escapeHtml(p.age)}歳 / ${escapeHtml(p.rank)}）</div>
             <div style="font-size:12px; color:#555;">ID: ${escapeHtml(p.entryId)} / 所属: ${escapeHtml(p.club)} / 500円</div>
           </div>
         `;
         label.querySelector('.pay-check').addEventListener('change', function() {
-          resetQrAndCompletedView();
+          resetQrView();
           updateSelectedSummary();
         });
         selectContainer.appendChild(label);
@@ -519,28 +530,21 @@
       document.getElementById('generateBatchQrBtn').disabled = count === 0;
     }
 
-    function resetQrAndCompletedView() {
+    function resetQrView() {
       document.getElementById('qrcode').innerHTML = '';
       document.getElementById('batchQrSection').classList.add('hidden');
-      document.getElementById('completedSection').classList.add('hidden');
-      document.getElementById('completedSection').innerHTML = '';
     }
 
     document.getElementById('generateBatchQrBtn').addEventListener('click', function() {
       const targets = getCheckedParticipants();
       if (targets.length === 0) return;
 
-      document.getElementById('completedSection').classList.add('hidden');
-      document.getElementById('completedSection').innerHTML = '';
-
       const qrContainer = document.getElementById('qrcode');
       qrContainer.innerHTML = '';
 
       const ids = targets.map(t => t.entryId);
-      const qrPayload = ids.join(',');
-
       new QRCode(qrContainer, {
-        text: qrPayload,
+        text: ids.join(','),
         width: 220,
         height: 220,
         correctLevel: QRCode.CorrectLevel.M
@@ -556,22 +560,6 @@
         `<strong>お支払い金額：</strong>${total}円（500円 × ${targets.length}名）`;
 
       document.getElementById('batchQrSection').classList.remove('hidden');
-    });
-
-    document.getElementById('markPaidBtn').addEventListener('click', function() {
-      const targets = getCheckedParticipants();
-      if (targets.length === 0) return;
-
-      // QRコードを削除（中身を空にして非表示化）
-      document.getElementById('qrcode').innerHTML = '';
-      document.getElementById('batchQrSection').classList.add('hidden');
-
-      // 「○○(名前) 受付完了」を表示
-      const completedEl = document.getElementById('completedSection');
-      completedEl.innerHTML = targets.map(t =>
-        `<div class="completed-row">${escapeHtml(t.name)} 受付完了</div>`
-      ).join('');
-      completedEl.classList.remove('hidden');
     });
 
     function escapeHtml(str) {
