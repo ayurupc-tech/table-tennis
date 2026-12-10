@@ -37,16 +37,21 @@
     }
     .count-bar {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
+      flex-direction: column;
+      gap: 4px;
       background: #eef6ff;
       border: 1px solid #bfdbfe;
       border-radius: 8px;
-      padding: 10px 12px;
+      padding: 10px 14px;
       margin-bottom: 16px;
       font-size: 14px;
       font-weight: bold;
       color: #1e40af;
+      line-height: 1.5;
+    }
+    .count-line {
+      display: block;
+      white-space: nowrap;
     }
     .person-card {
       border: 1.5px solid #dce3ec;
@@ -266,8 +271,8 @@
       </p>
 
       <div class="count-bar">
-        <span>現在の入力人数：<span id="personCount">1</span> / 10人</span>
-        <span>当日参加費合計：<span id="totalFee">500</span>円</span>
+        <span class="count-line">現在の入力人数：<span id="personCount">1</span> / 10人</span>
+        <span class="count-line">当日参加費合計：<span id="totalFee">500</span>円</span>
       </div>
 
       <form id="entryForm">
@@ -286,8 +291,8 @@
       <div id="selectListContainer"></div>
 
       <div class="count-bar">
-        <span>選択人数：<span id="selectedCount">0</span>人</span>
-        <span>今回お支払い額：<span id="selectedFee">0</span>円</span>
+        <span class="count-line">選択人数：<span id="selectedCount">0</span>人</span>
+        <span class="count-line">今回お支払い額：<span id="selectedFee">0</span>円</span>
       </div>
 
       <button type="button" id="generateBatchQrBtn" class="btn-blue" disabled>選択した人のQRコードを表示</button>
